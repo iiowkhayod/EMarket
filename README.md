@@ -28,7 +28,14 @@ python backend/app/events.py
 
 ### 家庭服务器行情（配置预留）
 
-`.env.example` 预留了只读 MySQL 连接项。本机可复制为 `.env` 并填写服务器地址、端口、库名、只读用户名和密码；`.env` 已被 Git 忽略。**当前程序尚不读取该文件、不连接 MySQL，也不自动导入行情**。填写后仍需实现和验证连接、只读权限、数据字段及来源授权，参见 [人工操作清单](docs/manual-setup.md)。不要填写券商交易账户或密码。
+`.env.example` 提供 MySQL 连接项，复制为 `.env` 后填写；`.env` 已被 Git 忽略。使用独立只读数据库账号，不填写券商交易账户或密码。需要经过服务器身份验证的 TLS；可通过 `MARKET_MYSQL_TLS_CA` 提供本地 CA 证书路径。配置完成后运行：
+
+```powershell
+python -m pip install -r backend/requirements-mysql.txt
+python backend/app/mysql_check.py
+```
+
+检查只执行固定的只读事务和 `SELECT 1`，不读取行情，不验证账号本身确实没有写权限；数据库管理员仍需限制账号权限。证书、真实连接及数据口径尚待验证。参见 [人工操作清单](docs/manual-setup.md)。
 
 ```powershell
 python -m pip install pytest
