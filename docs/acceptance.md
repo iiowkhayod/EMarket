@@ -17,7 +17,7 @@
 - 用临时 SQLite 和本机 HTTP 服务复验。GET `/`、`/api/news` 和 `/api/health/providers` 均返回 200，初始新闻与健康记录为空。
 - POST `/api/fetch` 访问 RSS 时网络超时，返回 502。随后健康接口返回 200，来源状态为 `error`。当前环境复验了错误反馈，成功拉取及浏览器渲染仍待复验。上表保留此前的真实数据和去重记录。
 
-P0-B、P0-C、P0-D：未开始。无收益或盈利能力证据。
+P0-B 本地切片见下；P0-B 正式验收、P0-C、P0-D 尚未完成。无收益或盈利能力证据。
 
 ## P0-A 自动 RSS 拉取（2026-12-07）
 
@@ -28,3 +28,13 @@ P0-B、P0-C、P0-D：未开始。无收益或盈利能力证据。
 | 本地 HTTP 与页面脚本 | PASS（HTTP 和语法） | 用临时 `MARKET_DB` 运行 `python backend/app/main.py`；`GET /` 返回 200，带本机 Origin 的暂停及恢复请求返回 200 且 `enabled` 按预期切换。内联脚本通过 `node --check`。 |
 | 真实 RSS 自动请求 | BLOCKED（当前网络） | 启动后未触发手动请求，`GET /api/health/providers` 记录美联储 RSS 请求超时（`URLError: <urlopen error timed out>`），新闻仍为 0 条。此前真实手动拉取记录保留。 |
 | 其余 P0-A | 待完成 | A4 延后。A3 权利审计、A5 GDELT／多源、A6/A7/A8 仍待交付。需要人工操作的事项见 [清单](manual-setup.md)。 |
+
+## PR #2 与 B1 本轮复验（2026-12-07）
+
+| 验收项 | 状态 | 命令及证据 |
+|---|---|---|
+| PR #2 自动真实 RSS | PASS（真实服务端） | 使用临时 `MARKET_DB` 启动 `python backend/app/main.py`，不调用手动拉取接口。两次启动分别等待健康记录时间变化；首次 `received 20 entries; inserted 20`，第二次 `received 20 entries; inserted 0`；20 条 URL 到 first_seen_at 的映射完全一致。示例来源 `https://www.federalreserve.gov/newsevents/pressreleases/other20261009a.htm`，发布时间 `2026-10-09T14:00:00+00:00`。 |
+| 页面显示 | 部分 PASS | 临时 SQLite 写入合成新闻并运行命令，以 Chrome headless `--dump-dom --virtual-time-budget=3000` 打开首页：DOM 中出现版本 1、原始来源 href、发布时间；实际点击跳转未测试。真实 RSS 的页面渲染未单独验证。 |
+| 本地 B1 工程样例 | PASS（合成，非联网） | `python -m pytest backend/tests -q`；重复标题转载、显式 update 修订、同主体不同标题、无关标题、传闻、重跑、七天外同标题分别验证。 |
+| 命令与真实新闻链路 | PASS（真实服务端） | 临时 `MARKET_DB` 后台采集 20 条，`python backend/app/events.py` 输出 `processed_news: 20`，再次执行输出 0；`/api/events` 返回 20 条及来源 URL、发布时间和首次观测时间。 |
+| P0-A / P0-B 正式验收 | BLOCKED | A8、自然语言事件理解、跨语言／近似聚类、转载独立性和 B2 等未完成；显式 update 语法为本地工程约定，并非普遍识别自然新闻进展。 |
