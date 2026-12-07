@@ -4,7 +4,7 @@
 
 | 来源 | 可用性与时间 | 授权、成本和决定 |
 |---|---|---|
-| 美联储官方 RSS | `https://www.federalreserve.gov/feeds/press_all.xml` 真实请求 HTTP 200；应用实测两次各 20 条；RSS pubDate 转 UTC；本系统首次抓取另记时间。无实时性保证。 | 公开 feed，不要求密钥；尚未查明机器持久化及全部内容使用条款，当前仅限标题和链接，许可标记待核验，不保存全文。具体频率未知，当前仅手动请求。 |
+| 美联储官方 RSS | `https://www.federalreserve.gov/feeds/press_all.xml` 已有手动请求 HTTP 200 记录，两次各返回 20 条。RSS pubDate 转 UTC，首次抓取时间另记。自动请求的复验见验收记录。 | 官方 RSS 页面说明可用聚合器订阅，版权说明列明一般规则及第三方例外。应用只保存标题、链接和时间并标明来源。公开 feed 无密钥，官方 RSS 页面未列出固定调用频率。应用默认 15 分钟轮询并处理 429 与 `Retry-After`。[官方 RSS](https://www.federalreserve.gov/feeds/feeds.htm) · [版权说明](https://www.federalreserve.gov/disclaimer.htm) |
 | GDELT DOC 2.0 | 实测 `query=oil&mode=artlist&maxrecords=5&format=json` HTTP 200 返回文章 URL/title/seendate；未检验完整覆盖和延迟。`seendate` 不是确定的原文发布时间。 | GDELT 项目和原始出版者权利应分开核验；限流和重试策略未验证，尚未集成。参考 [项目条款](https://www.gdeltproject.org/about.html#termsofuse)。不得把正文权利从索引权利推定。 |
 | 巨潮资讯 | 尚未实测合规接口、字段、频次、时效和覆盖。 | 尚未核实 API、批量采集和存储授权或费用；不得绕过访问控制，未接入。 |
 | Tushare Pro | 未有 token，股票、日历和行情接口尚未实测。 | [积分及权限](https://tushare.pro/document/2?doc_id=290) 显示部分非复权日线可用免费积分，但具体账号需要核验；[个人服务协议](https://tushare.pro/document/1?doc_id=405) 限制非商业及个人查看；其他接口可能有单独权限或费用。未注册、付费或配置密钥。 |
