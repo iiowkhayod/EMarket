@@ -40,4 +40,9 @@
 - 用临时 SQLite 和本机 HTTP 服务复验：GET `/`、`/api/news`、`/api/health/providers` 均 200，初始为空。
 - 交接记录曾出现 POST `/api/fetch` 网络超时 502；本次复验未复现，两次 fetch 均 200 并各插入 20/0 条，成功拉取与幂等均已确认。
 
+## 交付与推送（2026-12-07）
+
+- 任务分支 `p0-a/provider-audit` 基于交接提交 `cd476c8` 创建，提交 `6e82c80`。
+- 推送被授权阻塞：`git push -u origin p0-a/provider-audit` → `remote: Permission to iiowkhayod/EMarket.git denied to zlg-git73`（本机凭据账户无该仓库写权限）。PR 需仓库协作者权限或 fork + PR，待用户提供可写凭据/授权。
+
 P0-B、P0-C、P0-D：未开始。无收益或盈利能力证据。
