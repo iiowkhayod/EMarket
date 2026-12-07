@@ -49,4 +49,4 @@ P0-B 本地切片见下；P0-B 正式验收、P0-C、P0-D 尚未完成。无收�
 
 ### 2026-12-08 真实连接复验
 
-- 本机运行 `.\.venv\Scripts\python.exe backend/app/mysql_check.py`，退出码 0，输出“连接检查通过：已建立加密连接并执行只读查询”。这是 `SET TRANSACTION READ ONLY` 和 `SELECT 1` 的真实连接测试，不代表服务器账号本身仅有只读权限，也不代表行情数据已读取或数据授权已核验。
+- 本机运行 `.\.venv\Scripts\python.exe backend/app/mysql_check.py` 返回 0；该次实际运行的是本地未提交的修改版，移除了 TLS 参数，成功提示中的“加密”不正确。另以相同非 TLS 方式只读查询 `SHOW SESSION STATUS LIKE 'Ssl_cipher'`，结果显示 TLS 未启用。真实连接和 `SELECT 1` 成功，不代表服务器账号本身仅有只读权限，也不代表行情数据已读取或授权已核验。仓库中的 TLS 版本此前失败（2026），加密连接尚未验收。
