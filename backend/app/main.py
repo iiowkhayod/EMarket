@@ -221,6 +221,12 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path == "/api/events":
+            import events
+            with connect() as c:
+                events.initialize(c)
+                rows = events.list_events(c)
+            return self.respond(200, json.dumps(rows, ensure_ascii=False))
         if self.path == "/api/news":
             with connect() as c:
                 rows = [dict(r) for r in c.execute("SELECT * FROM news ORDER BY first_seen_at DESC, id DESC LIMIT 100")]
@@ -257,6 +263,7 @@ PAGE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="vi
 <p id="schedule">正在读取自动拉取状态</p>
 <p id="health">正在读取最近一次拉取结果</p>
 <p id="feedback" role="status"></p>
+<h2>本地事件</h2><p>运行事件处理命令后显示；仅按标题保守匹配，状态不是事实确认。</p><ul id="events"></ul>
 <ul id="news"></ul>
 <script>
 const toggle = document.querySelector('#toggle');
@@ -267,8 +274,8 @@ async function get(path) {
     return response.json();
 }
 async function refresh() {
-    const [schedule, health, rows] = await Promise.all([
-        get('/api/collection'), get('/api/health/providers'), get('/api/news')
+    const [schedule, health, rows, events] = await Promise.all([
+        get('/api/collection'), get('/api/health/providers'), get('/api/news'), get('/api/events')
     ]);
     toggle.textContent = schedule.enabled ? '暂停自动拉取' : '恢复自动拉取';
     toggle.dataset.action = schedule.enabled ? 'pause' : 'resume';
@@ -280,6 +287,30 @@ async function refresh() {
     ).join(' / ') : '尚未拉取';
     const list = document.querySelector('#news');
     list.replaceChildren();
+    const eventList = document.querySelector('#events');
+    eventList.replaceChildren();
+    for (const event of events) {
+        const item = document.createElement('li');
+        const heading = document.createElement('strong');
+        heading.textContent = '事件 ' + event.id + ' · 当前版本 ' + event.revisions[0].revision;
+        item.append(heading);
+        for (const rev of event.revisions) {
+            const section = document.createElement('div');
+            const text = document.createElement('p');
+            text.textContent = '版本 ' + rev.revision + ' · ' + rev.title + ' · 类型 ' + rev.event_type + ' · 事实状态 ' + rev.fact_status + ' · ' + rev.review_status;
+            section.append(text);
+            for (const source of rev.sources) {
+                const link = document.createElement('a');
+                const info = document.createElement('small');
+                link.href = source.canonical_url;
+                link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = source.title;
+                info.textContent = source.provider + '；发布时间（UTC）：' + (source.published_at || '未知') + '；首次观测（UTC）：' + source.first_seen_at;
+                section.append(link, info);
+            }
+            item.append(section);
+        }
+        eventList.append(item);
+    }
     for (const x of rows) {
         const li = document.createElement('li');
         const link = document.createElement('a');
