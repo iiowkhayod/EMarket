@@ -46,3 +46,7 @@ P0-B 本地切片见下；P0-B 正式验收、P0-C、P0-D 尚未完成。无收�
 | 只读连接配置输入 | 已预留 | `.env.example` 提供空白连接项；本机 `.env` 被 Git 忽略。没有真实凭据或服务器地址进入仓库。 |
 | 只读连接检查 | 部分／真实连接 BLOCKED | `python -m pytest backend/tests -q` 的合成测试验证固定 SQL；本机运行 `python backend/app/mysql_check.py` 返回 `OperationalError` 错误码 2026，未成功建立可验证的 TLS 连接。原因未确定；未验证账号权限或读取行情。 |
 | 行情自动读取与数据质量 | BLOCKED | 尚未实现行情查询；等待只读账号及目标库表、权限和数据口径确认。 |
+
+### 2026-12-08 真实连接复验
+
+- 本机运行 `.\.venv\Scripts\python.exe backend/app/mysql_check.py`，退出码 0，输出“连接检查通过：已建立加密连接并执行只读查询”。这是 `SET TRANSACTION READ ONLY` 和 `SELECT 1` 的真实连接测试，不代表服务器账号本身仅有只读权限，也不代表行情数据已读取或数据授权已核验。
