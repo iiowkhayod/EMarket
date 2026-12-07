@@ -44,7 +44,8 @@
 
 ## 交付与推送（2026-12-07）
 
-- 任务分支 `p0-a/provider-audit` 基于交接提交 `cd476c8` 创建，提交 `6e82c80`。
-- 推送被授权阻塞：`git push -u origin p0-a/provider-audit` → `remote: Permission to iiowkhayod/EMarket.git denied to zlg-git73`（本机凭据账户无该仓库写权限）。PR 需仓库协作者权限或 fork + PR，待用户提供可写凭据/授权。
+- 任务分支 `p0-a/provider-audit` 基于交接提交 `cd476c8` 创建，共 3 个提交：`6e82c80`（A3 审计 + 离线 fixture + 解析层）、`202c1d0`（推送阻塞记录）、`8c8cc21`（抓取层 + 客户端测试 + 文档，全量 14 passed）。
+- 初次推送被拒：`Permission to iiowkhayod/EMarket.git denied to zlg-git73`。用户授予写权限后，`git push -u origin p0-a/provider-audit` 成功，远端提示 `[new branch]` 并给出 PR 地址 https://github.com/iiowkhayod/EMarket/pull/new/p0-a/provider-audit 。
+- 复现命令：`python -m pytest backend/tests -q`（14 passed）；真实采集见「交接复验」与「A3 数据源审计」。下一步：在 GitHub 打开 PR 并等待合并；P0-A 剩余项 A4/A5/A6/A7/A8 受 Docker/PostgreSQL 缺失与数据源授权（Tushare token、行情许可）阻塞。
 
 P0-B、P0-C、P0-D：未开始。无收益或盈利能力证据。
