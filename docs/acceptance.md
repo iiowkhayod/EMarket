@@ -45,7 +45,7 @@
 ## 交付与推送（2026-12-07）
 
 - 任务分支 `p0-a/provider-audit` 基于交接提交 `cd476c8` 创建，提交依次为：`6e82c80`（A3 审计 + 离线 fixture + 解析层）、`202c1d0`（推送阻塞记录）、`8c8cc21`（抓取层 + 客户端测试 + 文档，全量 14 passed）、`a99436e`（记录推送成功），随后追加「配置化 + ADR」提交（`RSS_FEED`/`HOST`/`PORT` 环境变量化 + `.env.example` + ADR-002/003，回归仍 14 passed）。
-- 初次推送被拒：`Permission to iiowkhayod/EMarket.git denied to zlg-git73`。用户授予写权限后，`git push -u origin p0-a/provider-audit` 成功，远端提示 `[new branch]` 并给出 PR 地址 https://github.com/iiowkhayod/EMarket/pull/new/p0-a/provider-audit 。
-- 复现命令：`python -m pytest backend/tests -q`（14 passed）；配置验证：`PORT=9999 python ...` 导入 main 后 `PORT=9999`、Origin 校验随端口派生。下一步：在 GitHub 打开 PR 并等待合并；P0-A 剩余项 A4/A5/A6/A7/A8 受 Docker/PostgreSQL 缺失与数据源授权（Tushare token、行情许可）阻塞。
+- 初次推送被拒：`Permission to iiowkhayod/EMarket.git denied to zlg-git73`。用户授予写权限后，`git push -u origin p0-a/provider-audit` 成功；已用缓存的 GitHub 凭据通过 API 创建 PR **#1**：https://github.com/iiowkhayod/EMarket/pull/1 。
+- 复现命令：`python -m pytest backend/tests -q`（14 passed）；配置验证：`PORT=9999 python ...` 导入 main 后 `PORT=9999`、Origin 校验随端口派生。下一步：等待 PR #1 合并；P0-A 剩余项 A4/A5/A6/A7/A8 受 Docker/PostgreSQL 缺失与数据源授权（Tushare token、行情许可）阻塞。
 
 P0-B、P0-C、P0-D：未开始。无收益或盈利能力证据。
