@@ -13,7 +13,9 @@ from email.utils import parsedate_to_datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DB = os.environ.get("MARKET_DB", "market.db")
-RSS = "https://www.federalreserve.gov/feeds/press_all.xml"
+RSS = os.environ.get("RSS_FEED", "https://www.federalreserve.gov/feeds/press_all.xml")
+HOST = os.environ.get("HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORT", "8765"))
 LOCK = threading.Lock()
 
 
@@ -130,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         # Only a local browser origin can trigger fetching; no arbitrary URLs accepted.
         origin = self.headers.get("Origin")
-        if origin not in ("http://127.0.0.1:8765", "http://localhost:8765"):
+        if origin not in (f"http://127.0.0.1:{PORT}", f"http://localhost:{PORT}"):
             return self.respond(403, '{"error":"origin_not_allowed"}')
         if self.path == "/api/fetch":
             result = fetch()
@@ -144,5 +146,5 @@ async function refresh(){let h=await (await fetch('/api/health/providers')).json
 
 if __name__ == "__main__":
     initialize()
-    print("Local development server: http://127.0.0.1:8765", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    print(f"Local development server: http://{HOST}:{PORT}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

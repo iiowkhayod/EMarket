@@ -11,7 +11,7 @@
 | 交易日历 | BLOCKED（授权） | Tushare `trade_cal` 无 token → `40101 您上传Token！`；新浪 `klc_td_*.txt` 为混淆编码；见 provider-audit |
 | 公司披露、行情真实接入 | 部分 PASS（审计） | 披露/证券主表/新浪/腾讯行情真实响应已捕获，字段与时间语义已离线 fixture 断言；A6/A7 provider 实现未做 |
 | Compose、数据库迁移、新环境启动 | BLOCKED | 宿主无 Docker |
-| provider audit、架构及配置文档 | 部分 | A3 优先源（披露/主表/行情/日历）逐项完成；SEC/FRED/EIA 等 P1 源未做 |
+| provider audit、架构及配置文档 | PASS（优先源） | A3 优先源（披露/主表/行情/日历）逐项完成；ADR-002/003 已补，`.env.example` 配置说明已加；SEC/FRED/EIA 等 P1 源未做 |
 
 ## A3 数据源审计（2026-12-07 实测，分三类记录）
 
@@ -44,8 +44,8 @@
 
 ## 交付与推送（2026-12-07）
 
-- 任务分支 `p0-a/provider-audit` 基于交接提交 `cd476c8` 创建，共 3 个提交：`6e82c80`（A3 审计 + 离线 fixture + 解析层）、`202c1d0`（推送阻塞记录）、`8c8cc21`（抓取层 + 客户端测试 + 文档，全量 14 passed）。
+- 任务分支 `p0-a/provider-audit` 基于交接提交 `cd476c8` 创建，提交依次为：`6e82c80`（A3 审计 + 离线 fixture + 解析层）、`202c1d0`（推送阻塞记录）、`8c8cc21`（抓取层 + 客户端测试 + 文档，全量 14 passed）、`a99436e`（记录推送成功），随后追加「配置化 + ADR」提交（`RSS_FEED`/`HOST`/`PORT` 环境变量化 + `.env.example` + ADR-002/003，回归仍 14 passed）。
 - 初次推送被拒：`Permission to iiowkhayod/EMarket.git denied to zlg-git73`。用户授予写权限后，`git push -u origin p0-a/provider-audit` 成功，远端提示 `[new branch]` 并给出 PR 地址 https://github.com/iiowkhayod/EMarket/pull/new/p0-a/provider-audit 。
-- 复现命令：`python -m pytest backend/tests -q`（14 passed）；真实采集见「交接复验」与「A3 数据源审计」。下一步：在 GitHub 打开 PR 并等待合并；P0-A 剩余项 A4/A5/A6/A7/A8 受 Docker/PostgreSQL 缺失与数据源授权（Tushare token、行情许可）阻塞。
+- 复现命令：`python -m pytest backend/tests -q`（14 passed）；配置验证：`PORT=9999 python ...` 导入 main 后 `PORT=9999`、Origin 校验随端口派生。下一步：在 GitHub 打开 PR 并等待合并；P0-A 剩余项 A4/A5/A6/A7/A8 受 Docker/PostgreSQL 缺失与数据源授权（Tushare token、行情许可）阻塞。
 
 P0-B、P0-C、P0-D：未开始。无收益或盈利能力证据。
