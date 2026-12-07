@@ -75,4 +75,4 @@
 
 ## 软件组件
 
-临时切片仅用 Python 标准库。本机复验环境为 Python 3.10.4 + pytest 9.2.0（`python -m pytest backend/tests -q` → 8 passed）；README 所述 Python 3.13 未在本机 PATH 中发现，以实际测试环境为准。FastAPI、Uvicorn、Alembic 和 psycopg 未安装；SQLAlchemy 可导入，Docker 命令不可用。PRD 推荐的 Python 3.12、FastAPI、Pydantic、SQLAlchemy、Alembic、PostgreSQL/pgvector、React、Vite、模型组件的具体版本、许可证、镜像、成本及可用性尚未完成逐项审计，不将其视为已验收。
+临时切片仅用 Python 标准库。本机复验环境为 Python 3.10.4 + pytest 9.2.0（`python -m pytest backend/tests -q` → 14 passed）；README 所述 Python 3.13 未在本机 PATH 中发现，以实际测试环境为准。抓取层为 `backend/app/providers_client.py`（urllib，15s 超时，Tushare 空 token/40101 抛 `ProviderAuthError`），解析层为 `backend/app/providers.py`（纯函数，无网络副作用），分别由 `backend/tests/test_provider_clients.py` 与 `backend/tests/test_provider_fixtures.py` 断言。FastAPI、Uvicorn、Alembic 和 psycopg 未安装；SQLAlchemy 可导入，Docker 命令不可用。PRD 推荐的 Python 3.12、FastAPI、Pydantic、SQLAlchemy、Alembic、PostgreSQL/pgvector、React、Vite、模型组件的具体版本、许可证、镜像、成本及可用性尚未完成逐项审计，不将其视为已验收。

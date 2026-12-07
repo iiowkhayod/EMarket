@@ -21,11 +21,13 @@
 - 新浪行情：`hq.sinajs.cn/list=sh600000,sz000001`（需 Referer）→ 浦发银行现价 10.42、昨收 10.41、日期 2026-12-07、时间 15:34:58、状态 00；平安银行现价 12.18。
 - 腾讯行情：`qt.gtimg.cn/q=sh600000,sz000001` → 浦发银行现价 10.42、昨收 10.41、今开 10.39、时间戳 20261207161453、货币 CNY。
 - GDELT：`doc/doc?query=oil` 返回 HTTP 429 `Too Many Requests`（限流复现）。
+- 抓取层真实复验：经 `providers_client` 直连（非 mock）披露 total=1604、主表 6271 条、新浪 sh600000 现价 10.42、腾讯 600000 现价 10.42 时间戳 20261207161453、Tushare 空 token 抛 ProviderAuthError——与 fixture 断言一致。
 
 ### fixture 测试（离线可复现）
 - 真实快照存于 `backend/tests/fixtures/`：`cninfo_announcement.json`、`cninfo_stock_master_slice.json`、`sina_quotes.txt`、`tencent_quotes.txt`、`tushare_trade_cal_no_token.json`。
 - 解析契约实现于 `backend/app/providers.py`（纯函数，无网络/无库副作用），断言于 `backend/tests/test_provider_fixtures.py`（6 项：披露时间语义、披露字段+相对链接归一化、证券主表字段+分类、新浪行情字段+北京时间、腾讯行情字段+北京时间戳、Tushare 缺 token 契约）。
-- 全量 `python -m pytest backend/tests -q` → **8 passed**（含既有 2 项）。
+- 抓取层实现于 `backend/app/providers_client.py`（urllib，15s 超时；Tushare 空 token/40101 抛 `ProviderAuthError`），断言于 `backend/tests/test_provider_clients.py`（6 项：把 fixture 文本 re-encode 回 wire 编码 GB18030/GBK/UTF-8 后喂给解码路径）。
+- 全量 `python -m pytest backend/tests -q` → **14 passed**（既有 2 + fixture 6 + client 6）。
 
 ### 授权阻塞
 - Tushare Pro：未注册/无 token，`trade_cal` 返回业务错误 `{"code":40101,"msg":"您上传Token！"}`；股票/行情接口同样需 token，未实测。
@@ -36,7 +38,7 @@
 
 ## 交接复验（2026-12-07）
 
-- 本机用 Python 3.10.4，`python -m pytest backend/tests -q` 复验为 2 passed，随后新增 fixture 测试后为 8 passed。
+- 本机用 Python 3.10.4，`python -m pytest backend/tests -q` 复验为 2 passed，新增 fixture 测试后为 8 passed，加入客户端层测试后为 14 passed。
 - 用临时 SQLite 和本机 HTTP 服务复验：GET `/`、`/api/news`、`/api/health/providers` 均 200，初始为空。
 - 交接记录曾出现 POST `/api/fetch` 网络超时 502；本次复验未复现，两次 fetch 均 200 并各插入 20/0 条，成功拉取与幂等均已确认。
 
