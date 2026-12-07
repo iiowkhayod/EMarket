@@ -1,0 +1,62 @@
+{
+  "captured_from": "http://www.cninfo.com.cn/new/data/szse_stock.json",
+  "encoding": "utf-8",
+  "note": "slice of real response; full file has 6271 entries",
+  "total_entries": 6271,
+  "categories": {
+    "A股": 6193,
+    "B股": 77,
+    "CDR": 1
+  },
+  "stockList": [
+    {
+      "code": "000001",
+      "pinyin": "payh",
+      "category": "A股",
+      "orgId": "gssz0000001",
+      "zwjc": "平安银行"
+    },
+    {
+      "code": "000002",
+      "pinyin": "wka",
+      "category": "A股",
+      "orgId": "gssz0000002",
+      "zwjc": "万科A"
+    },
+    {
+      "code": "000006",
+      "pinyin": "szya",
+      "category": "A股",
+      "orgId": "gssz0000006",
+      "zwjc": "深振业A"
+    },
+    {
+      "code": "000007",
+      "pinyin": "qxh",
+      "category": "A股",
+      "orgId": "gssz0000007",
+      "zwjc": "全新好"
+    },
+    {
+      "code": "000008",
+      "pinyin": "szgt",
+      "category": "A股",
+      "orgId": "gssz0000008",
+      "zwjc": "神州高铁"
+    },
+    {
+      "code": "200011",
+      "pinyin": "swyb",
+      "category": "B股",
+      "orgId": "gssz0000011",
+      "zwjc": "深物业B"
+    },
+    {
+      "code": "689009",
+      "pinyin": "jhgs",
+      "category": "CDR",
+      "orgId": "9900039199",
+      "zwjc": "九号公司"
+    }
+  ]
+}
