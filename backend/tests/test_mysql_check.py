@@ -38,5 +38,6 @@ def test_fixed_read_only_query_closes_connection():
     values = dict(zip(mysql_check.KEYS, ["host", "3306", "data", "reader", "password"]))
     assert mysql_check.check(values, 3306, SimpleNamespace(connect=connect))
     assert statements == ["SET TRANSACTION READ ONLY", "SELECT 1"]
-    assert connection.closed and kwargs["ssl"].check_hostname
+    assert connection.closed and kwargs["charset"] == "utf8mb4"
+    assert "ssl" not in kwargs
     assert kwargs["local_infile"] is False

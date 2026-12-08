@@ -7,6 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 KEYS = ("MARKET_MYSQL_HOST", "MARKET_MYSQL_PORT", "MARKET_MYSQL_DATABASE",
         "MARKET_MYSQL_USER", "MARKET_MYSQL_PASSWORD")
+OPTIONAL_KEYS = ("charset", "MARKET_MYSQL_TLS_CA")
 
 
 def config(path=ROOT / ".env"):
@@ -17,11 +18,11 @@ def config(path=ROOT / ".env"):
                 continue
             key, separator, value = line.partition("=")
             key = key.strip()
-            if not separator or key not in (*KEYS, "MARKET_MYSQL_TLS_CA") or key in values:
+            if not separator or key not in (*KEYS, *OPTIONAL_KEYS) or key in values:
                 raise ValueError("配置文件含未知、重复或无效配置项")
             # Literal values: do not interpolate or interpret shell syntax.
             values[key] = value.strip()
-    values.update({key: os.environ[key] for key in (*KEYS, "MARKET_MYSQL_TLS_CA") if key in os.environ})
+    values.update({key: os.environ[key] for key in (*KEYS, *OPTIONAL_KEYS) if key in os.environ})
     missing = [key for key in KEYS if not values.get(key)]
     if missing:
         raise ValueError("缺少配置项: " + ", ".join(missing))
@@ -36,14 +37,18 @@ def config(path=ROOT / ".env"):
     return values, port
 
 
-def check(values, port, driver):
+def connect(values, port, driver):
     ca = values.get("MARKET_MYSQL_TLS_CA") or None
-    context = ssl.create_default_context(cafile=ca)
-    conn = driver.connect(host=values["MARKET_MYSQL_HOST"], port=port,
+    options = {"ssl": ssl.create_default_context(cafile=ca)} if ca else {}
+    return driver.connect(host=values["MARKET_MYSQL_HOST"], port=port,
                           user=values["MARKET_MYSQL_USER"], password=values["MARKET_MYSQL_PASSWORD"],
-                          database=values["MARKET_MYSQL_DATABASE"], ssl=context,
-                          connect_timeout=8, read_timeout=8, write_timeout=8,
-                          autocommit=False, local_infile=False)
+                          database=values["MARKET_MYSQL_DATABASE"], charset='utf8mb4',
+                          connect_timeout=8, read_timeout=20, write_timeout=8,
+                          autocommit=False, local_infile=False, **options)
+
+
+def check(values, port, driver):
+    conn = connect(values, port, driver)
     try:
         with conn.cursor() as cursor:
             cursor.execute("SET TRANSACTION READ ONLY")
@@ -75,7 +80,7 @@ def main():
         suffix = "（错误码 " + str(code) + "）" if code is not None else ""
         print("连接检查失败：" + type(exc).__name__ + suffix + "。请检查连接、TLS 证书和账号权限。", file=sys.stderr)
         return 1
-    print("连接检查通过：已建立加密连接并执行只读查询。账号权限仍需由数据库管理员核验。")
+    print("连接检查通过。账号权限仍需由数据库管理员核验。")
     return 0
 
 
