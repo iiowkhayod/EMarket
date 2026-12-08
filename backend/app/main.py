@@ -221,6 +221,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        route = urllib.parse.urlsplit(self.path)
+        if route.path == "/picks":
+            from picks_page import render
+            return self.respond(200, render(route.query), "text/html; charset=utf-8")
+        if route.path == "/overnight":
+            from overnight_page import render
+            return self.respond(200, render(route.query), "text/html; charset=utf-8")
         if self.path == "/api/events":
             import events
             with connect() as c:
@@ -256,7 +263,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(404, '{"error":"not_found"}')
 
 
-PAGE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Market Intelligence · 数据接入</title><style>body{font:16px system-ui;max-width:960px;margin:2rem auto;padding:0 1rem;color:#203040}li{margin:1em 0}small{display:block;color:#556}button{padding:.6em}a{overflow-wrap:anywhere}</style><h1>数据接入与健康状态</h1>
+PAGE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Market Intelligence · 数据接入</title><style>body{font:16px system-ui;max-width:960px;margin:2rem auto;padding:0 1rem;color:#203040}li{margin:1em 0}small{display:block;color:#556}button{padding:.6em}a{overflow-wrap:anywhere}</style><h1>数据接入与健康状态</h1><nav><a href="/picks">次日选股</a> · <a href="/overnight">隔夜选股</a></nav>
 <p>本地新闻源：美联储官方 RSS</p>
 <button id="fetch">立即拉取官方 RSS</button>
 <button id="toggle" disabled>暂停自动拉取</button>

@@ -46,3 +46,43 @@ P0-B 本地切片见下；P0-B 正式验收、P0-C、P0-D 尚未完成。无收�
 | 本地 B1 工程样例 | PASS（合成，非联网） | `python -m pytest backend/tests -q`；重复标题转载、显式 update 修订、同主体不同标题、无关标题、传闻、重跑、七天外同标题分别验证。 |
 | 命令与真实新闻链路 | PASS（真实服务端） | 临时 `MARKET_DB` 后台采集 20 条，`python backend/app/events.py` 输出 `processed_news: 20`，再次执行输出 0；`/api/events` 返回 20 条及来源 URL、发布时间和首次观测时间。 |
 | P0-A / P0-B 正式验收 | BLOCKED | A8、自然语言事件理解、跨语言／近似聚类、转载独立性和 B2 等未完成；显式 update 语法为本地工程约定，并非普遍识别自然新闻进展。 |
+
+## 2026-12-08 AKShare 与隔夜选股
+
+基线为已经合入 PR #5 的远端 `main` 提交 `9a1ce26`。
+
+| 类别 | 项目 | 状态与证据 |
+|---|---|---|
+| 本机 | 独立安装 | PASS。Python 3.13.9、AKShare 1.20.75、pytest 9.2.0。虚拟环境 `.venv-akshare` 被 Git 忽略，`pip check` 无依赖问题。见 README。 |
+| 真实请求 | 日历原接口 | FAIL。实测 `AttributeError: tool_trade_date_hist_sina 已在 1.20.45 更名为 calendar_trade_date_hist_sina`。 |
+| 真实请求 | 日历新接口 | PASS。执行 `python backend/scripts/probe_akshare.py calendar_trade_date_hist_sina` 和 `python backend/app/trading_calendar.py --refresh --next 2026-09-30`。8,797 个日期，重复、缺失、周末均为 0。9 月 25 日至 27 日、10 月 1 日至 7 日和 10 月 10 日均无交易，9 月 30 日下一交易日为 10 月 8 日。 [上交所公告](https://www.sse.com.cn/disclosure/announcement/general/c/c_20260915_10832273.shtml) · [深交所通知](https://www.szse.cn/www/disclosure/notice/general/t20260917_622911.html) |
+| 真实请求 | 行业、公告、新闻 | PASS（出数）。`python backend/scripts/probe_akshare.py stock_industry_category_cninfo stock_industry_change_cninfo stock_notice_report stock_news_em`。分别为 294、4、2390、10 行。默认行业字典和个股历史直接连接为 0/4，同日盘中回放所需的公告发布时间仍缺失。字段见来源审计。 |
+| 真实请求 | 1 分钟行情 | FAIL（限流）。`python backend/scripts/probe_akshare.py stock_zh_a_hist_min_em`。原始异常 `Push2RateLimitError: 东方财富 push2 行情服务器断开了连接，通常是短时间内请求过多，当前 IP 被临时限流。首次限流一般约 5 分钟后恢复，反复触发后可能需要 40 分钟以上；等待期间不要重复调用东方财富的行情接口，否则会延长限流。` 实际交易日覆盖及 14:30 报价 BLOCKED。 |
+| 离线 | 日历、回放和页面状态 | PASS。`.\.venv-akshare\Scripts\python.exe -m pytest backend/tests -q`，15 项。验证缓存回退、节假日和覆盖边界、拒绝收盘时点、完整快照排序输出，以及页面对四种数据状态的区分。 |
+| 浏览器 | 日期、结果表和提示 | PASS。按 README 在本机启动服务，通过 Chrome 无头模式从首页点击「隔夜选股」，切换 2026-09-30 与 2026-10-09，对应显示下一交易日 2026-10-08 与 2026-10-12。看到缺少 14:30 快照提示后点击「查看演示」，验证 2 行合成候选与缺失字段标记。 [演示截图](images/overnight-demo.png) |
+| 真实结果 | 历史 14:30 排名和实盘可得性 | BLOCKED。没有具备所需字段和可得时间证据的真实历史快照，本轮未产出真实排名。 |
+
+## 家庭服务器只读连接预留（2026-12-07）
+
+| 验收项 | 状态 | 证据或阻塞 |
+|---|---|---|
+| 只读连接配置输入 | 已预留 | `.env.example` 提供空白连接项；本机 `.env` 被 Git 忽略。没有真实凭据或服务器地址进入仓库。 |
+| 只读连接检查 | 部分／真实连接 BLOCKED | `python -m pytest backend/tests -q` 的合成测试验证固定 SQL；本机运行 `python backend/app/mysql_check.py` 返回 `OperationalError` 错误码 2026，未成功建立可验证的 TLS 连接。原因未确定；未验证账号权限或读取行情。 |
+| 行情自动读取与数据质量 | BLOCKED | 尚未实现行情查询；等待只读账号及目标库表、权限和数据口径确认。 |
+
+### 2026-12-08 真实连接复验
+
+- 本机运行 `.\.venv\Scripts\python.exe backend/app/mysql_check.py` 返回 0；该次实际运行的是本地未提交的修改版，移除了 TLS 参数，成功提示中的“加密”不正确。另以相同非 TLS 方式只读查询 `SHOW SESSION STATUS LIKE 'Ssl_cipher'`，结果显示 TLS 未启用。真实连接和 `SELECT 1` 成功，不代表服务器账号本身仅有只读权限，也不代表行情数据已读取或授权已核验。仓库中的 TLS 版本此前失败（2026），加密连接尚未验收。
+
+### 2026-12-08 沪深日线查询
+
+- 真实 MySQL 查询通过。执行 `python backend/app/market_data.py --date 2026-12-07`，读取沪市 2317 条、深市 3329 条，匹配股票名称 5578 条。
+- 执行 `python backend/app/market_data.py --market sz --code 000001 --start 2026-12-01 --date 2026-12-07`，返回该代码的 5 条日线。
+- 查询使用本机直连方式。账号授权、历史覆盖、单位、复权口径及正式交易日历仍待验收。
+
+## 2026-12-08 次日选股
+
+- 真实数据 PASS。使用本机只读 MySQL 配置和缓存日历，确认信号日为 2026-12-08、目标日为 2026-12-09。市场覆盖检查读取到有效沪市日线 2,316 条、深市 2,904 条。共 5,193 只可计算，96 只通过买入筛选，界面显示前 15 只。真实行情和名单留在本机。
+- 离线 PASS。全量 20 项测试通过，包含前置数据检查、交易日边界、买入和退出规则、持仓代码前导零。
+- 浏览器 PASS。Chrome 从首页打开次日选股，验证两个日期、15 条真实买入候选和输入持仓代码后的真实卖出触发提示。首次读取有进度提示。
+- 策略效果尚待验证。当前真实测试验证数据与界面能工作，收益、复权和下一交易日能否成交尚未验收。
