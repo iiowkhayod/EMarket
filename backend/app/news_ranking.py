@@ -85,7 +85,7 @@ def visible_bars(rows, decision_at, *, overnight):
     }
 
 
-def overnight_signals(rows, bars, decision_at):
+def overnight_signals(rows, bars, decision_at, *, metrics=None):
     seen = set()
     for row in rows:
         observed = timestamp(row["observed_at"])
@@ -109,6 +109,11 @@ def overnight_signals(rows, bars, decision_at):
         average5 = mean(previous_volumes[-5:])
         averages_by_window = [mean(closes[-window:]) for window in (5, 10, 20, 60)]
         ma5, ma10, ma20, ma60 = averages_by_window
+        if metrics is not None:
+            metrics[key] = {"name": row.get("name"), "change_pct": round(gain * 100, 4),
+                            "volume_ratio": round(volume / average5, 4),
+                            "volume_shares": volume, "turnover_pct": round(volume / shares * 100, 4),
+                            "float_cap": round(price * shares, 2), "observed_at": observed}
         if (0.03 <= round(gain, 10) <= 0.05 and volume > average5
                 and 0.05 <= volume / shares <= 0.10 and 5e9 <= price * shares <= 20e9
                 and average5 > mean(previous_volumes) * 1.2 and price > ma5 > ma10 > ma20 > ma60):
@@ -171,9 +176,10 @@ def averages(baseline, overlay, rows):
     return {"status": "paired", "baseline_mean": base, "overlay_mean": adjusted, "delta": adjusted - base}
 
 
-def replay(snapshot, *, top_k=10, alpha=0.2):
+def replay(snapshot, *, top_k=10, alpha=0.2, calendar=None):
     decision_at = timestamp(snapshot["decision_at"])
-    decision_time = decision_at.astimezone(SHANGHAI).time()
+    local_decision = decision_at.astimezone(SHANGHAI)
+    decision_time = local_decision.time()
     mode = snapshot.get("mode", "daily")
     if mode not in ("daily", "overnight"):
         raise ValueError("expected mode daily or overnight")
@@ -184,10 +190,13 @@ def replay(snapshot, *, top_k=10, alpha=0.2):
         raise ValueError("daily-bar replay requires an after-close decision")
     if top_k < 1 or not 0 <= alpha <= 1:
         raise ValueError("expected top_k >= 1 and 0 <= alpha <= 1")
+    next_day = calendar.next_session(local_decision.date()) if overnight and calendar is not None else None
     bars = visible_bars(snapshot["bars"], decision_at, overnight=overnight)
     news = visible_news(snapshot.get("news", []), decision_at)
+    metrics = {}
     if overnight:
-        candidates = {OVERNIGHT_RULE: list(overnight_signals(snapshot["intraday"], bars, decision_at))}
+        candidates = {OVERNIGHT_RULE: list(overnight_signals(
+            snapshot["intraday"], bars, decision_at, metrics=metrics))}
     else:
         candidates = {rule: [] for rule in DAILY_RULES}
         for key, history in bars.items():
@@ -205,15 +214,33 @@ def replay(snapshot, *, top_k=10, alpha=0.2):
             ranked.append({"exchange": exchange, "code": code, "raw_signal": value,
                            "baseline_score": ranks[value], "news_score": news_score,
                            "combined_score": ranks[value] + alpha * news_score, "evidence": evidence})
-        baseline = sorted(ranked, key=lambda row: (-row["baseline_score"], stock_key(row)))[:top_k]
-        overlay = sorted(ranked, key=lambda row: (-row["combined_score"], -row["baseline_score"], stock_key(row)))[:top_k]
-        results[rule] = {"candidate_count": len(ranked), "baseline": baseline, "overlay": overlay,
-                         "outcomes": averages(baseline, overlay, snapshot.get("outcomes"))}
-    return {"mode": mode, "decision_at": decision_at.isoformat(), "alpha": alpha, "top_k": top_k, "rules": results}
+        baseline = sorted(ranked, key=lambda row: (-row["baseline_score"], stock_key(row)))
+        overlay = sorted(ranked, key=lambda row: (-row["combined_score"], -row["baseline_score"], stock_key(row)))
+        results[rule] = {"candidate_count": len(ranked), "baseline": baseline[:top_k], "overlay": overlay[:top_k],
+                         "outcomes": averages(baseline[:top_k], overlay[:top_k], snapshot.get("outcomes"))}
+    result = {"mode": mode, "decision_at": decision_at.isoformat(), "alpha": alpha, "top_k": top_k, "rules": results}
+    if overnight:
+        complete = (snapshot.get("snapshot_complete") is True and bool(metrics)
+                    and len(metrics) == len(snapshot["intraday"]))
+        result.update({
+            "next_trade_date": next_day.isoformat() if next_day else None,
+            "snapshot_complete": complete,
+            "snapshot_at": max(item["observed_at"] for item in metrics.values()).isoformat() if complete else None,
+            "candidates": [],
+        })
+        if complete:
+            baseline_ranks = {stock_key(row): index for index, row in enumerate(baseline, 1)}
+            for rank, row in enumerate(overlay, 1):
+                key = stock_key(row)
+                details = {k: v for k, v in metrics[key].items() if k != "observed_at"}
+                result["candidates"].append({**row, **details, "rank": rank,
+                                             "mechanical_rank": baseline_ranks[key],
+                                             "news_rank": rank, "rank_change": baseline_ranks[key] - rank})
+    return result
 
 
-def replay_series(snapshots, *, top_k, alpha):
-    runs = [replay(snapshot, top_k=top_k, alpha=alpha) for snapshot in snapshots]
+def replay_series(snapshots, *, top_k, alpha, calendar=None):
+    runs = [replay(snapshot, top_k=top_k, alpha=alpha, calendar=calendar) for snapshot in snapshots]
     if not runs or len({run["mode"] for run in runs}) != 1:
         raise ValueError("expected a nonempty snapshot array with a single experiment mode")
     days = [timestamp(run["decision_at"]).astimezone(SHANGHAI).date() for run in runs]
@@ -238,11 +265,34 @@ def main():
     parser.add_argument("input", type=Path, help="point-in-time JSON snapshot or ordered snapshot array")
     parser.add_argument("--top-k", type=int, default=10)
     parser.add_argument("--alpha", type=float, default=0.2)
+    parser.add_argument("--publish-overnight", type=Path, metavar="DIRECTORY",
+                        help="write a complete single-day overnight result for the results page")
     args = parser.parse_args()
     try:
         snapshot = json.loads(args.input.read_text(encoding="utf-8-sig"))
         evaluate = replay_series if isinstance(snapshot, list) else replay
-        result = evaluate(snapshot, top_k=args.top_k, alpha=args.alpha)
+        items = snapshot if isinstance(snapshot, list) else [snapshot]
+        calendar = None
+        if any(item.get("mode") == "overnight" for item in items):
+            from trading_calendar import cache_path, load_cache
+
+            calendar = load_cache(cache_path())
+        result = evaluate(snapshot, top_k=args.top_k, alpha=args.alpha, calendar=calendar)
+        if args.publish_overnight:
+            if not result.get("snapshot_complete"):
+                raise ValueError("publishing requires one overnight session with a complete point-in-time snapshot")
+            directory = args.publish_overnight
+            directory.mkdir(parents=True, exist_ok=True)
+            day = timestamp(result["decision_at"]).astimezone(SHANGHAI).date()
+            from tempfile import NamedTemporaryFile
+
+            with NamedTemporaryFile(dir=directory, delete=False, mode="w", encoding="utf-8") as handle:
+                temp = Path(handle.name)
+            try:
+                temp.write_text(json.dumps(result, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+                temp.replace(directory / f"{day}.json")
+            finally:
+                temp.unlink(missing_ok=True)
     except (KeyError, TypeError, ValueError, OSError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))

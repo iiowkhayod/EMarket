@@ -46,3 +46,18 @@ P0-B 本地切片见下；P0-B 正式验收、P0-C、P0-D 尚未完成。无收�
 | 本地 B1 工程样例 | PASS（合成，非联网） | `python -m pytest backend/tests -q`；重复标题转载、显式 update 修订、同主体不同标题、无关标题、传闻、重跑、七天外同标题分别验证。 |
 | 命令与真实新闻链路 | PASS（真实服务端） | 临时 `MARKET_DB` 后台采集 20 条，`python backend/app/events.py` 输出 `processed_news: 20`，再次执行输出 0；`/api/events` 返回 20 条及来源 URL、发布时间和首次观测时间。 |
 | P0-A / P0-B 正式验收 | BLOCKED | A8、自然语言事件理解、跨语言／近似聚类、转载独立性和 B2 等未完成；显式 update 语法为本地工程约定，并非普遍识别自然新闻进展。 |
+
+## 2026-12-08 AKShare 与隔夜选股
+
+基线为已经合入 PR #5 的远端 `main` 提交 `9a1ce26`。
+
+| 类别 | 项目 | 状态与证据 |
+|---|---|---|
+| 本机 | 独立安装 | PASS。Python 3.13.9、AKShare 1.20.75、pytest 9.2.0。虚拟环境 `.venv-akshare` 被 Git 忽略，`pip check` 无依赖问题。见 README。 |
+| 真实请求 | 日历原接口 | FAIL。实测 `AttributeError: tool_trade_date_hist_sina 已在 1.20.45 更名为 calendar_trade_date_hist_sina`。 |
+| 真实请求 | 日历新接口 | PASS。执行 `python backend/scripts/probe_akshare.py calendar_trade_date_hist_sina` 和 `python backend/app/trading_calendar.py --refresh --next 2026-09-30`。8,797 个日期，重复、缺失、周末均为 0。9 月 25 日至 27 日、10 月 1 日至 7 日和 10 月 10 日均无交易，9 月 30 日下一交易日为 10 月 8 日。 [上交所公告](https://www.sse.com.cn/disclosure/announcement/general/c/c_20260915_10832273.shtml) · [深交所通知](https://www.szse.cn/www/disclosure/notice/general/t20260917_622911.html) |
+| 真实请求 | 行业、公告、新闻 | PASS（出数）。`python backend/scripts/probe_akshare.py stock_industry_category_cninfo stock_industry_change_cninfo stock_notice_report stock_news_em`。分别为 294、4、2390、10 行。默认行业字典和个股历史直接连接为 0/4，同日盘中回放所需的公告发布时间仍缺失。字段见来源审计。 |
+| 真实请求 | 1 分钟行情 | FAIL（限流）。`python backend/scripts/probe_akshare.py stock_zh_a_hist_min_em`。原始异常 `Push2RateLimitError: 东方财富 push2 行情服务器断开了连接，通常是短时间内请求过多，当前 IP 被临时限流。首次限流一般约 5 分钟后恢复，反复触发后可能需要 40 分钟以上；等待期间不要重复调用东方财富的行情接口，否则会延长限流。` 实际交易日覆盖及 14:30 报价 BLOCKED。 |
+| 离线 | 日历、回放和页面状态 | PASS。`.\.venv-akshare\Scripts\python.exe -m pytest backend/tests -q`，15 项。验证缓存回退、节假日和覆盖边界、拒绝收盘时点、完整快照排序输出，以及页面对四种数据状态的区分。 |
+| 浏览器 | 日期、结果表和提示 | PASS。按 README 在本机启动服务，通过 Chrome 无头模式从首页点击「隔夜选股」，切换 2026-09-30 与 2026-10-09，对应显示下一交易日 2026-10-08 与 2026-10-12。看到缺少 14:30 快照提示后点击「查看演示」，验证 2 行合成候选与缺失字段标记。 [演示截图](images/overnight-demo.png) |
+| 真实结果 | 历史 14:30 排名和实盘可得性 | BLOCKED。没有具备所需字段和可得时间证据的真实历史快照，本轮未产出真实排名。 |
