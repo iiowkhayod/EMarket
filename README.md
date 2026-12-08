@@ -26,6 +26,8 @@ python backend/app/events.py
 
 ## 测试与开发状态
 
+机械选股和新闻重排的本地回放命令、输入格式与中文新闻接入计划见 [实验说明](docs/news-ranking.md)。
+
 ```powershell
 python -m pip install pytest
 python -m pytest backend/tests -q
