@@ -94,8 +94,19 @@ def test_overnight_filter_uses_only_fresh_quotes_and_prior_daily_bars():
              "available_at": f"{day}T14:29:05+08:00"}
     snapshot = {"mode": "overnight", "decision_at": f"{day}T14:30:00+08:00",
                 "bars": history, "intraday": [quote]}
-    result = replay(snapshot)["rules"]["overnight_momentum"]
+    from trading_calendar import TradingCalendar
+
+    snapshot["snapshot_complete"] = True
+    report = replay(snapshot, calendar=TradingCalendar([day, day + timedelta(days=1)]))
+    assert report["next_trade_date"] == "2026-12-08"
+    assert report["snapshot_at"] == "2026-12-07T14:29:00+08:00"
+    assert report["candidates"][0]["turnover_pct"] == pytest.approx(6.6667)
+    assert report["candidates"][0]["mechanical_rank"] == report["candidates"][0]["news_rank"] == 1
+    result = report["rules"]["overnight_momentum"]
     assert result["candidate_count"] == 1
     assert result["baseline"][0]["raw_signal"] == pytest.approx(0.04)
     quote["available_at"] = f"{day}T14:31:00+08:00"
-    assert replay(snapshot)["rules"]["overnight_momentum"]["candidate_count"] == 0
+    stale = replay(snapshot)
+    assert stale["rules"]["overnight_momentum"]["candidate_count"] == 0
+    assert stale["snapshot_complete"] is False
+    assert stale["snapshot_at"] is None

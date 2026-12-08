@@ -38,3 +38,26 @@ python -m pytest backend/tests -q
 - [验收记录](docs/acceptance.md) 汇总实测和阻塞，[来源审计](docs/provider-audit.md) 记录接入权限与证据。
 - [架构决策](docs/architecture.md) 和 [已知限制](docs/limitations.md) 说明临时实现和待补能力。
 - [人工操作清单](docs/manual-setup.md) 记录后续数据源权限、凭据和工具安装事项。
+
+## 隔夜选股
+
+从仓库根目录运行以下命令。实测环境为 64 位 Windows 和 Python 3.13.9。依赖锁定在 `backend/requirements-akshare.txt`，其中 AKShare 为 1.20.75，pytest 为 9.2.0。安装仅作用于项目的虚拟环境。
+
+```powershell
+python -m venv .venv-akshare
+$py = '.\.venv-akshare\Scripts\python.exe'
+& $py -m pip install -r backend/requirements-akshare.txt
+& $py backend/app/trading_calendar.py --refresh --next 2026-09-30
+$env:MARKET_RSS_AUTO = '0'
+& $py backend/app/main.py
+```
+
+打开 [隔夜选股](http://127.0.0.1:8765/overnight?date=2026-09-30)，选择信号日。没有可用行情时，可点击「查看演示」查看合成候选。交易日历缓存默认在 `.market-local/calendar.json`，刷新失败时沿用有效缓存。可用 `MARKET_CALENDAR_CACHE` 指向另一份由已核验来源生成的缓存。页面和回放都直接读缓存。
+
+有经过核对的点时快照后，按 [回放输入格式](docs/news-ranking.md) 准备单日 JSON。上游须确认候选股票池及输入完整后，在输入中设置 `"snapshot_complete": true`。回放同时检查每条提交的分钟快照和历史量价数据是否满足时点与窗口要求。
+
+```powershell
+& $py backend/app/news_ranking.py .market-local/snapshot.json --publish-overnight .market-local/overnight
+```
+
+页面直接读取回放输出，按所选日期展示同一批候选的机械排名、新闻重排、名次变化和证据。排名变化为机械名次减新闻名次。可用 `MARKET_OVERNIGHT_RESULTS` 指向另一处本机结果目录。缺少合格快照时页面显示缺数据，快照完整且筛选无结果时显示无候选。
