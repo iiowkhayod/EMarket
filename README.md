@@ -2,7 +2,22 @@
 
 当前里程碑为 P0-A，已实现美联储官方 RSS 的本地新闻采集切片，展示标题、链接和时间。运行时使用 Python 3.10+ 标准库，当前环境为 Windows Python 3.13。接手开发请先读 [交接文档](docs/handoff.md) 和 [AGENTS.md](AGENTS.md)。
 
-## 本地启动
+## 次日选股（当前优先交付）
+
+系统从家庭服务器的沪深日线生成下一交易日的买入候选。需要卖出信号时，在页面输入六位持仓代码，查看哪些持仓触发退出规则。日线在收盘后入库，页面在行情齐备后生成结果。
+
+```powershell
+python -m venv .venv-akshare
+$py = '.\.venv-akshare\Scripts\python.exe'
+& $py -m pip install -r backend/requirements-akshare.txt -r backend/requirements-mysql.txt
+& $py backend/app/trading_calendar.py --refresh
+$env:MARKET_RSS_AUTO = '0'
+& $py backend/app/main.py
+```
+
+复制 `.env.example` 为本机 `.env` 并填写只读 MySQL 配置，然后打开 [次日选股](http://127.0.0.1:8765/picks)。已有连接与日历缓存可以用 `MARKET_MYSQL_CONFIG` 和 `MARKET_CALENDAR_CACHE` 指向本机文件，凭据无需复制。首次读取需等待数据库返回，短时重复访问复用内存结果。筛选依据、参考实现和验证记录见 [次日选股说明](docs/next-session-picks.md)。
+
+## 其他功能的本地启动
 
 ```powershell
 python backend/app/main.py
