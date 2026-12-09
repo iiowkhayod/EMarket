@@ -46,3 +46,21 @@ P0-B 本地切片见下；P0-B 正式验收、P0-C、P0-D 尚未完成。无收�
 | 本地 B1 工程样例 | PASS（合成，非联网） | `python -m pytest backend/tests -q`；重复标题转载、显式 update 修订、同主体不同标题、无关标题、传闻、重跑、七天外同标题分别验证。 |
 | 命令与真实新闻链路 | PASS（真实服务端） | 临时 `MARKET_DB` 后台采集 20 条，`python backend/app/events.py` 输出 `processed_news: 20`，再次执行输出 0；`/api/events` 返回 20 条及来源 URL、发布时间和首次观测时间。 |
 | P0-A / P0-B 正式验收 | BLOCKED | A8、自然语言事件理解、跨语言／近似聚类、转载独立性和 B2 等未完成；显式 update 语法为本地工程约定，并非普遍识别自然新闻进展。 |
+
+## 家庭服务器只读连接预留（2026-12-07）
+
+| 验收项 | 状态 | 证据或阻塞 |
+|---|---|---|
+| 只读连接配置输入 | 已预留 | `.env.example` 提供空白连接项；本机 `.env` 被 Git 忽略。没有真实凭据或服务器地址进入仓库。 |
+| 只读连接检查 | 部分／真实连接 BLOCKED | `python -m pytest backend/tests -q` 的合成测试验证固定 SQL；本机运行 `python backend/app/mysql_check.py` 返回 `OperationalError` 错误码 2026，未成功建立可验证的 TLS 连接。原因未确定；未验证账号权限或读取行情。 |
+| 行情自动读取与数据质量 | BLOCKED | 尚未实现行情查询；等待只读账号及目标库表、权限和数据口径确认。 |
+
+### 2026-12-08 真实连接复验
+
+- 本机运行 `.\.venv\Scripts\python.exe backend/app/mysql_check.py` 返回 0；该次实际运行的是本地未提交的修改版，移除了 TLS 参数，成功提示中的“加密”不正确。另以相同非 TLS 方式只读查询 `SHOW SESSION STATUS LIKE 'Ssl_cipher'`，结果显示 TLS 未启用。真实连接和 `SELECT 1` 成功，不代表服务器账号本身仅有只读权限，也不代表行情数据已读取或授权已核验。仓库中的 TLS 版本此前失败（2026），加密连接尚未验收。
+
+### 2026-12-08 沪深日线查询
+
+- 真实 MySQL 查询通过。执行 `python backend/app/market_data.py --date 2026-12-07`，读取沪市 2317 条、深市 3329 条，匹配股票名称 5578 条。
+- 执行 `python backend/app/market_data.py --market sz --code 000001 --start 2026-12-01 --date 2026-12-07`，返回该代码的 5 条日线。
+- 查询使用本机直连方式。账号授权、历史覆盖、单位、复权口径及正式交易日历仍待验收。
