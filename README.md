@@ -17,6 +17,10 @@ $env:MARKET_RSS_AUTO = '0'
 
 复制 `.env.example` 为本机 `.env` 并填写只读 MySQL 配置，然后打开 [次日选股](http://127.0.0.1:8765/picks)。已有连接与日历缓存可以用 `MARKET_MYSQL_CONFIG` 和 `MARKET_CALENDAR_CACHE` 指向本机文件，凭据无需复制。首次读取需等待数据库返回，短时重复访问复用内存结果。筛选依据、参考实现和验证记录见 [次日选股说明](docs/next-session-picks.md)。
 
+## 技术信号
+
+按 [工作台指南](docs/technical-signals.md) 安装可选免费依赖。次日选股与隔夜候选可查看技术形态，也可以在 [独立信号视图](http://127.0.0.1:8765/signals) 按形态扫描。
+
 ## 其他功能的本地启动
 
 ```powershell
