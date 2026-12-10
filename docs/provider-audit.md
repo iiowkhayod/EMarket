@@ -33,3 +33,7 @@ AKShare 1.20.75 的上游域名根据本机安装包源码核对。代码采用 
 长期回放需从现有服务器或授权终端补齐所有拟回放日的全股票池分钟记录，覆盖信号时点前两分钟，并包含可得时间。至少需要证券代码与市场、北京时间时间戳、价格、当日累计成交股数或可累计的逐分钟成交股数、当时可知的流通股数，以及每个信号日前至少 60 个交易日的日线收盘和最近 20 个交易日的成交量。若要评估收益，还需 T 日信号后入场报价、下一交易日指定退出时点报价、停复牌和涨跌停状态、费用及滑点口径。近期五日请求窗口不足以替代长期覆盖。
 
 MySQL 检查可选依赖 [PyMySQL](https://github.com/PyMySQL/PyMySQL)，MIT 许可，客户端软件免费；TLS 参数见[官方文档](https://pymysql.readthedocs.io/en/latest/modules/connections.html)。此许可不授予行情数据使用权。
+
+| 接口 | 上游与样本 | 限制 |
+|---|---|---|
+| `stock_zh_a_hist_min_sina`（1.20.76） | 新浪 `quotes.sina.cn` 的 `CN_MarketDataService.getKLineData`。源码请求 `datalen=1970`。实测返回 `day,open,high,low,close,volume,amount`，字段为字符串。使用 `adjust=""` 的不复权样本。 | 尚未核实频控和留存许可，仅本机技术验证。无首次可得时间或流通股数，不能直接以 14:30 时间标签替代 14:30 可得快照。 |
