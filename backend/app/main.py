@@ -222,6 +222,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = urllib.parse.urlsplit(self.path)
+        if route.path == "/signals":
+            from signal_ui import browse_page
+            return self.respond(200, browse_page(), "text/html; charset=utf-8")
+        if route.path == "/api/technical-signals":
+            from signal_ui import api_payload
+            try:
+                return self.respond(200, json.dumps(api_payload(route.query), ensure_ascii=False, allow_nan=False))
+            except ValueError as exc:
+                return self.respond(422, json.dumps({"error": str(exc)}, ensure_ascii=False))
+            except Exception:
+                return self.respond(503, json.dumps({"error": "技术信号行情暂不可用"} , ensure_ascii=False))
+        assets = {"/assets/technical-signals.js": "text/javascript; charset=utf-8",
+                  "/assets/technical-signals.css": "text/css; charset=utf-8"}
+        if route.path in assets:
+            from pathlib import Path
+            path = Path(__file__).with_name("assets") / route.path.rsplit("/", 1)[1]
+            return self.respond(200, path.read_bytes(), assets[route.path])
         if route.path == "/picks":
             from picks_page import render
             return self.respond(200, render(route.query), "text/html; charset=utf-8")
@@ -263,7 +280,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.respond(404, '{"error":"not_found"}')
 
 
-PAGE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Market Intelligence · 数据接入</title><style>body{font:16px system-ui;max-width:960px;margin:2rem auto;padding:0 1rem;color:#203040}li{margin:1em 0}small{display:block;color:#556}button{padding:.6em}a{overflow-wrap:anywhere}</style><h1>数据接入与健康状态</h1><nav><a href="/picks">次日选股</a> · <a href="/overnight">隔夜选股</a></nav>
+PAGE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Market Intelligence · 数据接入</title><style>body{font:16px system-ui;max-width:960px;margin:2rem auto;padding:0 1rem;color:#203040}li{margin:1em 0}small{display:block;color:#556}button{padding:.6em}a{overflow-wrap:anywhere}</style><h1>数据接入与健康状态</h1><nav><a href="/picks">次日选股</a> · <a href="/overnight">隔夜选股</a> · <a href="/signals">技术信号</a></nav>
 <p>本地新闻源：美联储官方 RSS</p>
 <button id="fetch">立即拉取官方 RSS</button>
 <button id="toggle" disabled>暂停自动拉取</button>
